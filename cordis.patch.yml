@@ -1,0 +1,6 @@
+- insert:
+    - id: dsh-code-ask
+      name: dsh-code-ask
+      config:
+        provider: zai
+        model: glm-4.7-flash
