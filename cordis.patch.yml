@@ -1,6 +1,5 @@
+# 插件不预设模型。安装后请在自己的 profile `cordis.patch.yml` 中
+# 为 id: dsh-code-ask 设置 provider / model（详见 README「配置模型」）。
 - insert:
     - id: dsh-code-ask
       name: dsh-code-ask
-      config:
-        provider: zai
-        model: glm-4.7-flash
