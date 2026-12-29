@@ -46,7 +46,7 @@ dsh --profile web
 仓库发布后：
 
 ```sh
-dsh plugin --profile web add github:<你的用户名>/<仓库名>
+dsh plugin --profile web add github:NickCao-1999/dsh-code-ask
 ```
 
 本仓库已包含预构建的 `lib/index.js` 与 `lib/client.js`，没有 `prepare` 构建脚本，因此不需要 pnpm 的 `allowBuilds` 授权。
@@ -54,7 +54,7 @@ dsh plugin --profile web add github:<你的用户名>/<仓库名>
 如需锁定版本：
 
 ```sh
-dsh plugin --profile web add github:<你的用户名>/<仓库名>#<commit-sha>
+dsh plugin --profile web add github:NickCao-1999/dsh-code-ask#<commit-sha>
 ```
 
 ### 卸载

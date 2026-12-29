@@ -1,8 +1,17 @@
 {
   "name": "dsh-code-ask",
   "version": "0.1.0",
-  "description": "DeepSeek Harness 插件：右下角“代码问问”悬浮窗，基于当前代码文件与选中片段进行函数用法问答。",
+  "description": "DeepSeek Harness web plugin: floating Code Ask chat for selected code and function usage.",
   "license": "MIT",
+  "author": "NickCao",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NickCao-1999/dsh-code-ask.git"
+  },
+  "homepage": "https://github.com/NickCao-1999/dsh-code-ask#readme",
+  "bugs": {
+    "url": "https://github.com/NickCao-1999/dsh-code-ask/issues"
+  },
   "type": "module",
   "main": "lib/index.js",
   "exports": {
