@@ -30,7 +30,7 @@
 
 「代码问问」把这个问题入口固定在页面右下角：它知道你正在看哪个文件、选中了哪段代码，并把问题直接交给 DeepSeek Harness 已经配置好的模型路由。
 
-- **安装不需要模型配置，首次使用前必须显式设置模型**：插件不内置任何默认 provider / model。
+- **默认跟随 DSH 模型**：插件不写死 provider / model；未单独配置时使用 DeepSeek Harness 的默认模型（`agent-default-model`），也可以在 profile 中为插件单独指定。
 - **不是 Skill**：角色提示词、输出 schema 和模型调用都固定在 Host 插件里，不依赖会话中的 Skill。
 - **不保存密钥**：模型调用走 `ctx.llm`，凭据由 DeepSeek Harness 自己管理。
 
@@ -66,7 +66,7 @@ dsh web
 页面加载后，右下角会出现「代码问问」。仓库已包含预构建的 `lib/`，无需额外构建步骤。
 
 > [!IMPORTANT]
-> 本插件**不内置默认模型**。首次使用前，请按下一节任选一种方式配置 `provider` 与 `model`。
+> 本插件**不内置任何模型**。未单独配置时，自动使用 DeepSeek Harness 的默认模型；如果想为插件指定其他 `provider` / `model`，请看下一节。
 
 <details>
 <summary>从本地源码安装</summary>
@@ -96,11 +96,16 @@ dsh plugin --profile web remove dsh-code-ask
 
 ## 配置模型
 
-插件本身**不预设任何 provider / model**，也**不保存 API Key**。它只调用 DeepSeek Harness 已经配置好的 LLM 服务（`ctx.llm`），由你决定使用哪条模型路由。
+插件本身**不写死任何 provider / model**，也**不保存 API Key**。它通过 `ctx.llm` 调用 DeepSeek Harness 的 LLM 服务，并按以下优先级选择模型：
 
-### 方式一：让 DeepSeek Harness 帮你配置（推荐）
+1. profile 的 `cordis.patch.yml` 中为 `dsh-code-ask` 设置的 `config.provider` / `config.model`；
+2. 未单独设置时，使用 DeepSeek Harness 当前的默认模型（`agent-default-model`）。
 
-安装完成后，直接在当前会话中发送下面这段提示词：
+通常不需要任何额外配置：打开悬浮窗后，底部会显示当前生效的模型。
+
+### 方式一：让 DeepSeek Harness 帮你配置（可选）
+
+如果希望为插件单独指定模型，或者把当前默认模型固定到插件配置中，直接在当前会话中发送下面这段提示词：
 
 ```text
 请帮我配置 dsh-code-ask 插件的模型路由：先读取当前 DeepSeek Harness 的默认 provider 和 model，并确认它们可用（不要猜测，不要打印任何密钥）；然后编辑 $DSH_HOME/profiles/web/cordis.patch.yml，在不删除其他配置的前提下，加入或更新 id 为 dsh-code-ask 的条目，把它的 config.provider 和 config.model 分别设为该 provider 和 model；确认 YAML 合法并让配置生效，如果当前 profile 无法热重载，请提示我重启 web profile。不要修改插件源码，也不要把任何 API Key 写进配置文件。
@@ -108,7 +113,7 @@ dsh plugin --profile web remove dsh-code-ask
 
 DeepSeek Harness 会读取当前默认模型并完成配置，无需手动编辑 YAML。若安装到了非 `web` profile，把提示词中的 `web` 换成对应 profile 名称即可；如果想指定其他模型，在提示词末尾补一句 `provider 用 xxx，model 用 yyy`。
 
-### 方式二：手动配置
+### 方式二：手动配置（可选）
 
 在 `$DSH_HOME/profiles/<profile>/cordis.patch.yml` 的顶层数组中，加入或更新：
 
@@ -127,13 +132,14 @@ DeepSeek Harness 会读取当前默认模型并完成配置，无需手动编辑
 
 说明：
 
-- `provider` 与 `model` 需与当前 DeepSeek Harness 中可用的模型路由一致；当前默认配置可在 `$DSH_HOME/settings.yaml` 的 `agent-default-model` 中查看。
-- **保留文件中已有的其他条目**，只在顶层数组中加入或更新 `dsh-code-ask`。
+- **不配置也可以使用**：没有 `dsh-code-ask` 条目时，插件跟随 `$DSH_HOME/settings.yaml` 的 `agent-default-model`。
+- 一旦配置了 `config.provider` 与 `config.model`，它们优先于 DSH 默认模型；`provider` 与 `model` 需与当前可用的模型路由一致。
+- **保留文件中已有的其他条目**，只在顶层数组中加入或更新 `dsh-code-ask`。只想恢复跟随默认模型时，删除该条目的 `config`（或整个条目）。
 - `provider` 对应的 API Key 由 DeepSeek Harness 的凭据存储或环境变量管理，**不要写进 `cordis.patch.yml`**。
 - `patchReload: live` 的 profile 通常会自动应用修改；若未生效，重启对应的 DSH profile。
-- 插件自带的 `cordis.patch.yml` 只负责插入插件行，不带 `config`；模型配置由用户 patch 层提供。
+- 插件自带的 `cordis.patch.yml` 只负责插入插件行，不带 `config`；模型配置由用户 patch 层或 DSH 默认模型提供。
 
-> 未配置模型时，在悬浮窗提问会明确提示「尚未配置模型」，不会静默回退到某个硬编码模型。
+> 只有插件配置和 DSH 默认模型都不可用时，悬浮窗才会提示「尚未配置模型」。
 
 ## 使用
 
@@ -187,8 +193,9 @@ dsh-code-ask/
 
 ### Host 半侧
 
-`lib/index.js` 通过 `ctx.webServer` 注册三个同源 JSON 路由：
+`lib/index.js` 通过 `ctx.webServer` 注册四个同源 JSON 路由：
 
+- `POST /api/code-ask/config`：查询当前生效模型（插件配置或 DSH 默认模型）
 - `POST /api/code-ask/start`：发起一次提问
 - `POST /api/code-ask/poll`：轮询生成状态
 - `POST /api/code-ask/release`：释放请求状态
@@ -216,13 +223,13 @@ window.__ModuleLoader__.load({
 
 ## 常见问题
 
-### 安装后提问提示「尚未配置模型」怎么办？
+### 为什么会显示「尚未配置模型」？
 
-这是预期行为：插件不内置任何模型。把上一节「方式一」的提示词发给 DeepSeek Harness，或按「方式二」手动写入 `provider` / `model` 即可。
+正常安装且 DSH 已配置默认模型时不会出现。只有 profile 没有为插件配置模型、且 `agentDefaultModel` 服务没有返回可用默认模型时才会提示。先在 DeepSeek Harness 中配置默认模型，或按上一节为插件单独写入 `provider` / `model`。
 
-### 为什么没有默认模型？
+### 插件的模型从哪里来？
 
-不同用户的 Harness 配置不同。插件只依赖 `ctx.llm`，任何已注册且可用的 provider/model 都可以使用；因此不把某个路由写死在插件里。
+优先使用 profile 中为 `dsh-code-ask` 设置的 `config.provider` / `config.model`；没有时读取 DeepSeek Harness 的 `agent-default-model`。插件不写死某个厂商或模型，因此更换 DSH 默认模型后插件也会跟随。
 
 ### 需要把 API Key 写进插件配置吗？
 
@@ -251,9 +258,10 @@ node --check lib/client.js
 
 然后在本地 profile 中重新安装，重启 DSH Web，刷新页面验证：
 
-1. 不配置模型时，发送问题应显示「尚未配置模型」。
-2. 在 profile 的 `cordis.patch.yml` 配置模型后，发送问题应返回结构化 Markdown 回答。
-3. 验证选区、直接询问、发送按钮禁用状态与 Markdown 渲染。
+1. 不写插件配置时，打开面板应显示 DSH 默认模型，并能正常回答。
+2. 在 profile 的 `cordis.patch.yml` 为 `dsh-code-ask` 配置其他模型后，面板应显示对应模型并切换调用。
+3. 如果插件配置和 DSH 默认模型都不可用，发送问题应显示「尚未配置模型」。
+4. 验证选区、直接询问、发送按钮禁用状态与 Markdown 渲染。
 
 ## 反馈
 

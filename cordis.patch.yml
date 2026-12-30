@@ -1,5 +1,5 @@
-# 插件不预设模型。安装后请在自己的 profile `cordis.patch.yml` 中
-# 为 id: dsh-code-ask 设置 provider / model（详见 README「配置模型」）。
+# 插件不写死模型：未单独配置时跟随 DeepSeek Harness 的默认模型。
+# 如需单独指定，请在自己的 profile `cordis.patch.yml` 中为 id: dsh-code-ask 设置 provider / model。
 - insert:
     - id: dsh-code-ask
       name: dsh-code-ask
