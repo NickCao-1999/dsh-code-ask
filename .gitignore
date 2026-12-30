@@ -4,3 +4,13 @@ node_modules/
 .env.*
 .DS_Store
 Thumbs.db
+
+# DSH 本机模型配置与凭据（切勿提交）
+settings.yaml
+.credentials.yaml
+settings.yaml.imported
+profiles/
+.dsh/
+# 本机 profile 的模型配置 patch；根目录的 cordis.patch.yml 是插件自身的 bundle patch，保持跟踪
+cordis.patch.yml
+!/cordis.patch.yml
