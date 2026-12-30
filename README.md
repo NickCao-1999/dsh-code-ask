@@ -45,7 +45,7 @@
 | **智能发送** | 输入框有内容，或存在有效选区时可发送；输入为空但有选区时默认询问「解释选中的代码」 |
 | **结构化回答** | 通过 `report_answer` 工具 schema 约束输出：总体结论 + 按函数/API 罗列的条目 |
 | **Markdown 渲染** | 支持标题、列表、粗体、行内代码、代码块、链接、引用等 |
-| **对话控制** | 支持停止生成、清空对话、放大/还原、收起 |
+| **对话控制** | 停止生成时通过 `AbortSignal` 取消 Host 侧正在进行的模型请求；支持清空对话、放大/还原、收起 |
 
 ## 安装
 
@@ -177,6 +177,8 @@ DeepSeek Harness 会读取当前默认模型并完成配置，无需手动编辑
 
 如果模型没有按要求调用工具或参数不合法，插件会带 schema 提醒重试一次；仍失败时回退为最多 800 字的纯文本回答。最终结果渲染为 Markdown。
 
+上游模型返回短暂的限流或过载错误（例如 Z-AI 的 HTTP 429 / code 1305、1302）时，插件会自动重试最多 2 次；重试间隔优先使用上游给出的 `providerRetryAfterMs`，否则使用短退避。仍失败时会显示带错误码的提示；余额不足、用量上限、鉴权失败等不可重试错误会直接显示。
+
 ## 工作原理
 
 ```text
@@ -202,7 +204,7 @@ dsh-code-ask/
 
 并使用：
 
-- `ctx.get('llm')`：通过 Harness 的 LLM 服务发起流式调用
+- `ctx.get('llm')`：通过 Harness 的 LLM 服务发起流式调用，并传入 `AbortSignal` 以支持停止时取消请求
 - `ctx.get('fs')` / `ctx.get('sessions')`：读取当前会话工作区中的代码文件
 - `ctx.webServer.register()`：注册路由，插件卸载时自动清理
 
@@ -222,6 +224,10 @@ window.__ModuleLoader__.load({
 它通过 `shell.overlay` Slot 注册右下角悬浮窗，使用 `fetch('/api/code-ask/...')` 与 Host 通信，并用 `require('react')` 获取 Harness 客户端提供的 React。
 
 ## 常见问题
+
+### 遇到 Z-AI 429 / code 1305 怎么办？
+
+Z.AI 官方错误码表将 `1305` 定义为 HTTP 429：「The service may be temporarily overloaded, please try again later」，即服务可能暂时过载。插件会自动重试最多 2 次；仍失败时请稍后重试，并检查 Z-AI 账户的并发和用量限制。停止生成会取消正在进行的上游请求，避免旧请求与新请求叠加。参考 [Z.AI 错误码文档](https://docs.z.ai/api-reference/api-code)。
 
 ### 为什么会显示「尚未配置模型」？
 
@@ -261,7 +267,8 @@ node --check lib/client.js
 1. 不写插件配置时，打开面板应显示 DSH 默认模型，并能正常回答。
 2. 在 profile 的 `cordis.patch.yml` 为 `dsh-code-ask` 配置其他模型后，面板应显示对应模型并切换调用。
 3. 如果插件配置和 DSH 默认模型都不可用，发送问题应显示「尚未配置模型」。
-4. 验证选区、直接询问、发送按钮禁用状态与 Markdown 渲染。
+4. 模拟上游 1305 过载，验证自动重试和最终错误提示；点击停止，验证上游请求被取消。
+5. 验证选区、直接询问、发送按钮禁用状态与 Markdown 渲染。
 
 ## 反馈
 
